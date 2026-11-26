@@ -15,16 +15,22 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 
 ALLOWED_CHANNEL_ID = 1553381648425287792
 
-REPLY_MESSAGE = (
+UPDATE_REPLY = (
     "The new update releases likely this week or next week :3"
 )
+
+DOWNGRADE_REPLY = (
+    "Downgrade guide: https://beatacvr.github.io/downgrade/"
+)
+
+DELETE_DELAY = 4
 
 
 # ==========================================
 # UPDATE KEYWORDS
 # ==========================================
 
-KEYWORDS = [
+UPDATE_KEYWORDS = [
     "2.209",
     "2 209",
     "2209",
@@ -61,18 +67,52 @@ KEYWORDS = [
 
 
 # ==========================================
-# UPDATE DETECTION
+# DOWNGRADE KEYWORDS
 # ==========================================
 
-def is_update_message(content):
+DOWNGRADE_KEYWORDS = [
+    "outdated",
+    "downgrade",
+    "downgrading",
+    "how to downgrade",
+    "downgrade gd",
+    "downgrade geometry dash",
+    "old version",
+    "older version",
+    "previous version",
+    "2.2081",
+    "2.208",
+    "geode not working",
+    "geode compatibility",
+    "can't use geode",
+    "cannot use geode",
+    "gd version",
+    "wrong version",
+    "version mismatch",
+    "how do i downgrade",
+    "how can i downgrade",
+    "gd is outdated",
+    "geometry dash is outdated",
+]
 
-    text = unicodedata.normalize(
+
+# ==========================================
+# DETECTION FUNCTIONS
+# ==========================================
+
+def normalize_text(content):
+
+    return unicodedata.normalize(
         "NFKC",
         content.lower()
     )
 
-    # Direct keyword matching
-    if any(keyword in text for keyword in KEYWORDS):
+
+def is_update_message(content):
+
+    text = normalize_text(content)
+
+    if any(keyword in text for keyword in UPDATE_KEYWORDS):
         return True
 
     words = set(
@@ -98,15 +138,26 @@ def is_update_message(content):
         "gd",
     }
 
-    has_update = bool(words & update_context)
-    has_game = bool(words & game_context)
-
-    # Detect combinations of related terms
-    if has_update and has_game:
+    if (
+        words & update_context
+        and words & game_context
+    ):
         return True
 
-    # Detect 2.209 with release-related wording
-    if "2.209" in text and has_update:
+    if "2.209" in text and words & update_context:
+        return True
+
+    return False
+
+
+def is_downgrade_message(content):
+
+    text = normalize_text(content)
+
+    if any(
+        keyword in text
+        for keyword in DOWNGRADE_KEYWORDS
+    ):
         return True
 
     return False
@@ -122,7 +173,8 @@ class UpdateDetector(commands.Bot):
 
         print("--------------------------------")
         print("Update Detector initialized.")
-        print("Automatic message detection enabled.")
+        print("2.209 detection enabled.")
+        print("Downgrade detection enabled.")
         print("--------------------------------")
 
 
@@ -162,31 +214,51 @@ async def on_message(message):
     if message.author.bot:
         return
 
-    # Only monitor the configured channel
+    # Only monitor configured channel
     if message.channel.id != ALLOWED_CHANNEL_ID:
         return
 
-    # Check message content
-    if is_update_message(message.content):
+    content = message.content
 
-        try:
+    # Downgrade detection takes priority
+    if is_downgrade_message(content):
 
-            # Send reply
-            bot_message = await message.reply(
-                REPLY_MESSAGE,
-                mention_author=False
-            )
+        reply = DOWNGRADE_REPLY
+        detection_type = "Downgrade"
 
-            print(f"Replied to {message.author}")
+    elif is_update_message(content):
 
-            # Delete reply after 4 seconds
-            await bot_message.delete(delay=4)
+        reply = UPDATE_REPLY
+        detection_type = "2.209 Update"
 
-            print("Reply deleted after 4 seconds.")
+    else:
 
-        except discord.HTTPException as error:
+        await bot.process_commands(message)
+        return
 
-            print(f"Failed to send/delete reply: {error}")
+    try:
+
+        # Send automatic reply
+        bot_message = await message.reply(
+            reply,
+            mention_author=False
+        )
+
+        print("--------------------------------")
+        print(f"Matched user: {message.author}")
+        print(f"Detection: {detection_type}")
+        print(f"Message: {content}")
+        print("Automatic reply sent!")
+        print("--------------------------------")
+
+        # Delete bot reply after 4 seconds
+        await bot_message.delete(delay=DELETE_DELAY)
+
+        print("Reply deleted after 4 seconds.")
+
+    except discord.HTTPException as error:
+
+        print(f"Discord error: {error}")
 
     await bot.process_commands(message)
 
