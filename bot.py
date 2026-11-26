@@ -1,3 +1,4 @@
+
 import os
 import re
 import unicodedata
@@ -98,7 +99,6 @@ def is_update_message(content):
     }
 
     has_update = bool(words & update_context)
-
     has_game = bool(words & game_context)
 
     # Detect combinations of related terms
@@ -106,10 +106,7 @@ def is_update_message(content):
         return True
 
     # Detect 2.209 with release-related wording
-    if (
-        "2.209" in text
-        and has_update
-    ):
+    if "2.209" in text and has_update:
         return True
 
     return False
@@ -130,7 +127,6 @@ class UpdateDetector(commands.Bot):
 
 
 intents = discord.Intents.default()
-
 intents.message_content = True
 intents.messages = True
 
@@ -175,23 +171,22 @@ async def on_message(message):
 
         try:
 
-            await message.reply(
+            # Send reply
+            bot_message = await message.reply(
                 REPLY_MESSAGE,
                 mention_author=False
             )
 
-            print("--------------------------------")
-            print(f"Matched user: {message.author}")
-            print(f"Message: {message.content}")
-            print(f"Channel: {message.channel.id}")
-            print("Automatic reply sent!")
-            print("--------------------------------")
+            print(f"Replied to {message.author}")
+
+            # Delete reply after 4 seconds
+            await bot_message.delete(delay=4)
+
+            print("Reply deleted after 4 seconds.")
 
         except discord.HTTPException as error:
 
-            print(
-                f"Failed to send update reply: {error}"
-            )
+            print(f"Failed to send/delete reply: {error}")
 
     await bot.process_commands(message)
 
