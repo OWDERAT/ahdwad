@@ -14,8 +14,7 @@ from discord.ext import commands
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 
 ALLOWED_CHANNEL_ID = 1553381648425287792
-
-DELETE_DELAY = 4
+LOG_CHANNEL_ID = 1575864733163331755
 
 UPDATE_REPLY = (
     "The new update releases likely this week or next week :3"
@@ -99,6 +98,7 @@ DOWNLOAD_KEYWORDS = [
     "where is the mod",
     "where to get the mod",
     "how to get the mod",
+    "how do i get the mod",
     "razy mod",
     "razy's mod",
     "razys mod",
@@ -206,6 +206,7 @@ class UpdateDetector(commands.Bot):
         print("2.209 detection enabled.")
         print("Downgrade detection enabled.")
         print("Download detection enabled.")
+        print("Logging enabled.")
         print("--------------------------------")
 
 
@@ -220,6 +221,67 @@ bot = UpdateDetector(
 
 
 # ==========================================
+# LOGGING SYSTEM
+# ==========================================
+
+async def send_log(embed):
+
+    try:
+
+        channel = bot.get_channel(LOG_CHANNEL_ID)
+
+        if channel is None:
+            channel = await bot.fetch_channel(LOG_CHANNEL_ID)
+
+        await channel.send(embed=embed)
+
+    except discord.HTTPException as error:
+
+        print(f"Logging failed: {error}")
+
+
+async def log_detection(message, detection_type):
+
+    embed = discord.Embed(
+        title="Automatic Detection",
+        color=discord.Color.blue(),
+        timestamp=discord.utils.utcnow()
+    )
+
+    embed.add_field(
+        name="Detection Type",
+        value=detection_type,
+        inline=True
+    )
+
+    embed.add_field(
+        name="User",
+        value=f"{message.author.mention}\n`{message.author.id}`",
+        inline=True
+    )
+
+    embed.add_field(
+        name="Channel",
+        value=message.channel.mention,
+        inline=True
+    )
+
+    embed.add_field(
+        name="Original Message",
+        value=discord.utils.escape_markdown(
+            message.content[:1000]
+        ) or "*No text content*",
+        inline=False
+    )
+
+    embed.set_footer(
+        text="Razy Update Detector"
+    )
+
+    await send_log(embed)
+
+
+# ==========================================
 # BOT READY
 # ==========================================
 
@@ -230,8 +292,27 @@ async def on_ready():
     print(f"Logged in as: {bot.user}")
     print(f"Bot ID: {bot.user.id}")
     print(f"Allowed channel: {ALLOWED_CHANNEL_ID}")
+    print(f"Logging channel: {LOG_CHANNEL_ID}")
     print("Razy Update Detector is running!")
     print("--------------------------------")
+
+    if not getattr(bot, "startup_logged", False):
+
+        embed = discord.Embed(
+            title="Bot Online",
+            description=(
+                f"**Bot:** {bot.user.mention}\n"
+                f"**Monitoring:** <#{ALLOWED_CHANNEL_ID}>\n"
+                f"**Logging:** <#{LOG_CHANNEL_ID}>\n\n"
+                "All detection systems are active."
+            ),
+            color=discord.Color.green(),
+            timestamp=discord.utils.utcnow()
+        )
+
+        await send_log(embed)
+
+        bot.startup_logged = True
 
 
 # ==========================================
@@ -274,7 +355,8 @@ async def on_message(message):
 
     try:
 
-        bot_message = await message.reply(
+        # Send permanent reply
+        await message.reply(
             reply,
             mention_author=False
         )
@@ -286,10 +368,11 @@ async def on_message(message):
         print("Automatic reply sent!")
         print("--------------------------------")
 
-        # Delete after 4 seconds
-        await bot_message.delete(delay=DELETE_DELAY)
-
-        print("Reply deleted after 4 seconds.")
+        # Log detection in logging channel
+        await log_detection(
+            message,
+            detection_type
+        )
 
     except discord.HTTPException as error:
 
