@@ -1,3 +1,4 @@
+
 import os
 import re
 import unicodedata
@@ -6,14 +7,12 @@ import discord
 from discord.ext import commands
 from dotenv import load_dotenv
 
-load_dotenv()
-
 
 # ==========================================
 # CONFIGURATION
 # ==========================================
 
-TOKEN = os.getenv("DISCORD_BOT_TOKEN")
+load_dotenv()
 
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 
@@ -88,37 +87,113 @@ DOWNGRADE_KEYWORDS = [
 # ==========================================
 
 DOWNLOAD_KEYWORDS = [
+
+    # General download questions
     "where to download",
     "where can i download",
     "where do i download",
+    "where download",
+    "where is download",
+    "where's the download",
+    "where is the download",
+    "where can i find the download",
+    "how to download",
+    "how do i download",
+    "how can i download",
+    "how do you download",
+    "how to get",
+    "how do i get",
+    "how can i get",
+    "where to get",
     "where can i get",
+    "where do i get",
+
+    # Mod downloads
     "download the mod",
     "download mod",
+    "download mods",
     "mod download",
     "mod downloads",
-    "download link",
-    "download links",
-    "where is the download",
     "where is the mod",
+    "where's the mod",
     "where to get the mod",
     "how to get the mod",
     "how do i get the mod",
+    "how can i get the mod",
+    "where can i find the mod",
+    "where do i find the mod",
+    "how to install the mod",
+    "where is mod download",
+    "mod installation",
+
+    # Razy mod
     "razy mod",
     "razy's mod",
     "razys mod",
+    "download razy",
+    "download razys",
+    "download razy's",
+    "where to download razy",
+    "where to download razys",
+    "how to download razy",
+    "how to download razys",
+    "how do i download razy",
+    "how do i download razys",
+    "where can i get razy",
+    "where can i get razys",
+
+    # Frame counter
     "razy frame counter",
     "razy's frame counter",
+    "razys frame counter",
+    "download frame counter",
+    "download the frame counter",
+    "download razys frame counter",
+    "download razy frame counter",
+    "how to download frame counter",
+    "how to download razys frame counter",
+    "how do i download frame counter",
+    "how do i download razys frame counter",
+    "where to download frame counter",
+    "where to download razys frame counter",
+    "where can i download frame counter",
+    "where can i download razys frame counter",
+    "where can i get frame counter",
+    "where can i get razys frame counter",
+    "where to get frame counter",
+    "where to get razys frame counter",
+    "how to get frame counter",
+    "how do i get frame counter",
+    "where is the frame counter",
+    "where's the frame counter",
+    "where can i find the frame counter",
+    "where do i find the frame counter",
     "frame counter download",
     "frame counter mod",
-    "download frame counter",
-    "where to get frame counter",
-    "where is the frame counter",
-    "how to get frame counter",
-    "where can i get frame counter",
-    "where can i find the mod",
-    "where can i find the frame counter",
-    "mod link",
-    "mods download",
+    "framecounter download",
+    "framecounter mod",
+
+    # Short / casual wording
+    "where download mod",
+    "where download it",
+    "where get mod",
+    "how get mod",
+    "how download mod",
+    "how download razy",
+    "how download frame counter",
+    "anyone got the mod",
+    "anyone have the mod",
+    "anyone got frame counter",
+    "anyone have frame counter",
+    "need the mod",
+    "need frame counter",
+    "looking for the mod",
+    "looking for frame counter",
+    "got the download",
+    "got a download",
+    "where is it downloaded",
+    "how to install razy",
+    "how to install frame counter",
 ]
 
 
@@ -127,7 +202,6 @@ DOWNLOAD_KEYWORDS = [
 # ==========================================
 
 def normalize_text(content):
-
     return unicodedata.normalize(
         "NFKC",
         content.lower()
@@ -139,7 +213,6 @@ def normalize_text(content):
 # ==========================================
 
 def is_update_message(content):
-
     text = normalize_text(content)
 
     if any(keyword in text for keyword in UPDATE_KEYWORDS):
@@ -174,7 +247,6 @@ def is_update_message(content):
 # ==========================================
 
 def is_downgrade_message(content):
-
     text = normalize_text(content)
 
     return any(
@@ -188,7 +260,6 @@ def is_downgrade_message(content):
 # ==========================================
 
 def is_download_message(content):
-
     text = normalize_text(content)
 
     return any(
@@ -204,7 +275,6 @@ def is_download_message(content):
 class UpdateDetector(commands.Bot):
 
     async def setup_hook(self):
-
         print("--------------------------------")
         print("Update Detector initialized.")
         print("2.209 detection enabled.")
@@ -229,9 +299,7 @@ bot = UpdateDetector(
 # ==========================================
 
 async def send_log(embed):
-
     try:
-
         channel = bot.get_channel(LOG_CHANNEL_ID)
 
         if channel is None:
@@ -239,13 +307,17 @@ async def send_log(embed):
 
         await channel.send(embed=embed)
 
-    except discord.HTTPException as error:
+    except discord.Forbidden:
+        print(
+            "Logging failed: Missing Permissions. "
+            "Check View Channel, Send Messages and Embed Links."
+        )
 
+    except discord.HTTPException as error:
         print(f"Logging failed: {error}")
 
 
 async def log_detection(message, detection_type):
-
     embed = discord.Embed(
         title="Automatic Detection",
         color=discord.Color.blue(),
@@ -291,7 +363,6 @@ async def log_detection(message, detection_type):
 
 @bot.event
 async def on_ready():
-
     print("--------------------------------")
     print(f"Logged in as: {bot.user}")
     print(f"Bot ID: {bot.user.id}")
@@ -353,7 +424,6 @@ async def on_message(message):
         detection_type = "2.209 Update"
 
     else:
-
         await bot.process_commands(message)
         return
 
@@ -372,14 +442,13 @@ async def on_message(message):
         print("Automatic reply sent!")
         print("--------------------------------")
 
-        # Log detection in logging channel
+        # Log detection
         await log_detection(
             message,
             detection_type
         )
 
     except discord.HTTPException as error:
-
         print(f"Discord error: {error}")
 
     await bot.process_commands(message)
@@ -391,7 +460,6 @@ async def on_message(message):
 
 @bot.event
 async def on_error(event, *args, **kwargs):
-
     print(f"Error in event: {event}")
 
 
@@ -400,7 +468,6 @@ async def on_error(event, *args, **kwargs):
 # ==========================================
 
 if not TOKEN:
-
     raise RuntimeError(
         "DISCORD_BOT_TOKEN environment variable is missing!"
     )
