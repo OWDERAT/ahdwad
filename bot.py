@@ -1,4 +1,3 @@
-
 import os
 import re
 import unicodedata
@@ -8,9 +7,9 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 
-# ==========================================
+# ============================================================
 # CONFIGURATION
-# ==========================================
+# ============================================================
 
 load_dotenv()
 
@@ -19,9 +18,7 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 ALLOWED_CHANNEL_ID = 1553381648425287792
 LOG_CHANNEL_ID = 1575864733163331755
 
-UPDATE_REPLY = (
-    "The new update releases likely this week or next week :3"
-)
+UPDATE_REPLY = "The new update releases likely this week or next week :3"
 
 DOWNGRADE_REPLY = (
     "Downgrade guide: https://beatacvr.github.io/downgrade/"
@@ -32,9 +29,9 @@ DOWNLOAD_REPLY = (
 )
 
 
-# ==========================================
+# ============================================================
 # UPDATE KEYWORDS
-# ==========================================
+# ============================================================
 
 UPDATE_KEYWORDS = [
     "2.209", "2 209", "2209", "2_209", "2-209", "2,209",
@@ -52,9 +49,9 @@ UPDATE_KEYWORDS = [
 ]
 
 
-# ==========================================
+# ============================================================
 # DOWNGRADE KEYWORDS
-# ==========================================
+# ============================================================
 
 DOWNGRADE_KEYWORDS = [
     "outdated",
@@ -82,9 +79,9 @@ DOWNGRADE_KEYWORDS = [
 ]
 
 
-# ==========================================
+# ============================================================
 # DOWNLOAD KEYWORDS
-# ==========================================
+# ============================================================
 
 DOWNLOAD_KEYWORDS = [
 
@@ -194,70 +191,63 @@ DOWNLOAD_KEYWORDS = [
     "where is it downloaded",
     "how to install razy",
     "how to install frame counter",
+
+    # Geode version compatibility
+    "is the mod up to the latest geode version",
+    "is the mod up to date with geode",
+    "is the mod updated for the latest geode",
+    "is the mod compatible with the latest geode",
+    "does the mod support the latest geode",
+    "does the mod work with the latest geode",
+    "is the mod compatible with geode",
+    "is the mod updated for geode",
+    "does the mod work on the latest geode version",
+    "does the mod support the newest geode version",
+    "is the mod up to date",
+    "is the mod updated",
+    "is the mod outdated",
+    "mod geode compatibility",
+    "geode compatibility",
+    "latest geode version",
+    "newest geode version",
+    "latest version of geode",
+    "newest version of geode",
+    "does it work with the latest geode",
+    "does it work on the latest geode",
+    "does it support the latest geode",
+    "does it support the newest geode",
+    "will the mod work with geode",
+    "will the mod work on geode",
+    "mod supported geode version",
+    "what geode version does the mod support",
+    "what version of geode does the mod support",
+    "which geode version does the mod support",
+    "what geode version is supported",
+    "mod not working on latest geode",
+    "mod not compatible with geode",
+    "mod doesn't work with geode",
+    "mod doesnt work with geode",
+    "geode update broke the mod",
+    "does the latest geode update break the mod",
+    "has the mod been updated for geode",
+    "when will the mod support the latest geode",
+    "when is the mod getting updated for geode",
+
 ]
 
 
-# ==========================================
+# ============================================================
 # TEXT NORMALIZATION
-# ==========================================
+# ============================================================
 
 def normalize_text(content):
-    return unicodedata.normalize(
-        "NFKC",
-        content.lower()
-    )
+    content = unicodedata.normalize("NFKC", content)
+    return content.lower().strip()
 
 
-# ==========================================
-# UPDATE DETECTION
-# ==========================================
-
-def is_update_message(content):
-    text = normalize_text(content)
-
-    if any(keyword in text for keyword in UPDATE_KEYWORDS):
-        return True
-
-    words = set(
-        re.findall(r"[a-z0-9.]+", text)
-    )
-
-    update_context = {
-        "update", "release", "releasing",
-        "released", "coming", "when",
-        "2209", "2.209"
-    }
-
-    game_context = {
-        "razy", "razys", "geometry",
-        "dash", "gd"
-    }
-
-    if words & update_context and words & game_context:
-        return True
-
-    if "2.209" in text and words & update_context:
-        return True
-
-    return False
-
-
-# ==========================================
-# DOWNGRADE DETECTION
-# ==========================================
-
-def is_downgrade_message(content):
-    text = normalize_text(content)
-
-    return any(
-        keyword in text
-        for keyword in DOWNGRADE_KEYWORDS
-    )
-
-
-# ==========================================
-# DOWNLOAD DETECTION
-# ==========================================
+# ============================================================
+# MESSAGE DETECTION
+# ============================================================
 
 def is_download_message(content):
     text = normalize_text(content)
@@ -268,23 +258,69 @@ def is_download_message(content):
     )
 
 
-# ==========================================
+def is_downgrade_message(content):
+    text = normalize_text(content)
+
+    return any(
+        keyword in text
+        for keyword in DOWNGRADE_KEYWORDS
+    )
+
+
+def is_update_message(content):
+    text = normalize_text(content)
+
+    if any(keyword in text for keyword in UPDATE_KEYWORDS):
+        return True
+
+    context_words = [
+        "update",
+        "release",
+        "releasing",
+        "released",
+        "coming",
+        "when",
+        "2209",
+        "2.209",
+    ]
+
+    game_words = [
+        "razy",
+        "razys",
+        "geometry",
+        "dash",
+        "gd",
+    ]
+
+    has_context = any(
+        word in text
+        for word in context_words
+    )
+
+    has_game_context = any(
+        word in text
+        for word in game_words
+    )
+
+    return has_context and has_game_context
+
+
+# ============================================================
 # BOT CLASS
-# ==========================================
+# ============================================================
 
 class UpdateDetector(commands.Bot):
 
     async def setup_hook(self):
-        print("--------------------------------")
-        print("Update Detector initialized.")
-        print("2.209 detection enabled.")
-        print("Downgrade detection enabled.")
-        print("Download detection enabled.")
-        print("Logging enabled.")
-        print("--------------------------------")
+        print("Update detector systems enabled.")
 
+
+# ============================================================
+# INTENTS
+# ============================================================
 
 intents = discord.Intents.default()
+
 intents.message_content = True
 intents.messages = True
 
@@ -294,11 +330,12 @@ bot = UpdateDetector(
 )
 
 
-# ==========================================
-# LOGGING SYSTEM
-# ==========================================
+# ============================================================
+# LOGGING
+# ============================================================
 
 async def send_log(embed):
+
     try:
         channel = bot.get_channel(LOG_CHANNEL_ID)
 
@@ -310,16 +347,21 @@ async def send_log(embed):
     except discord.Forbidden:
         print(
             "Logging failed: Missing Permissions. "
-            "Check View Channel, Send Messages and Embed Links."
+            "Give the bot View Channel, Send Messages "
+            "and Embed Links permissions in the log channel."
         )
 
     except discord.HTTPException as error:
         print(f"Logging failed: {error}")
 
+    except Exception as error:
+        print(f"Unexpected logging error: {error}")
+
 
 async def log_detection(message, detection_type):
+
     embed = discord.Embed(
-        title="Automatic Detection",
+        title="Message Detection",
         color=discord.Color.blue(),
         timestamp=discord.utils.utcnow()
     )
@@ -327,7 +369,7 @@ async def log_detection(message, detection_type):
     embed.add_field(
         name="Detection Type",
         value=detection_type,
-        inline=True
+        inline=False
     )
 
     embed.add_field(
@@ -342,11 +384,14 @@ async def log_detection(message, detection_type):
         inline=True
     )
 
+    content = message.content or "[No text content]"
+
+    if len(content) > 1000:
+        content = content[:997] + "..."
+
     embed.add_field(
-        name="Original Message",
-        value=discord.utils.escape_markdown(
-            message.content[:1000]
-        ) or "*No text content*",
+        name="Message",
+        value=content,
         inline=False
     )
 
@@ -357,119 +402,146 @@ async def log_detection(message, detection_type):
     await send_log(embed)
 
 
-# ==========================================
-# BOT READY
-# ==========================================
+# ============================================================
+# BOT STARTUP
+# ============================================================
 
 @bot.event
 async def on_ready():
-    print("--------------------------------")
+
+    print("=" * 50)
     print(f"Logged in as: {bot.user}")
     print(f"Bot ID: {bot.user.id}")
-    print(f"Allowed channel: {ALLOWED_CHANNEL_ID}")
-    print(f"Logging channel: {LOG_CHANNEL_ID}")
     print("Razy Update Detector is running!")
-    print("--------------------------------")
+    print("=" * 50)
 
     if not getattr(bot, "startup_logged", False):
 
+        bot.startup_logged = True
+
         embed = discord.Embed(
             title="Bot Online",
-            description=(
-                f"**Bot:** {bot.user.mention}\n"
-                f"**Monitoring:** <#{ALLOWED_CHANNEL_ID}>\n"
-                f"**Logging:** <#{LOG_CHANNEL_ID}>\n\n"
-                "All detection systems are active."
-            ),
+            description="Razy Update Detector is now running!",
             color=discord.Color.green(),
             timestamp=discord.utils.utcnow()
         )
 
+        embed.add_field(
+            name="Bot",
+            value=f"{bot.user} (`{bot.user.id}`)",
+            inline=False
+        )
+
+        embed.add_field(
+            name="Monitored Channel",
+            value=f"<#{ALLOWED_CHANNEL_ID}>",
+            inline=True
+        )
+
+        embed.add_field(
+            name="Logging Channel",
+            value=f"<#{LOG_CHANNEL_ID}>",
+            inline=True
+        )
+
+        embed.set_footer(
+            text="Razy Update Detector"
+        )
+
         await send_log(embed)
 
-        bot.startup_logged = True
 
-
-# ==========================================
-# MESSAGE DETECTION
-# ==========================================
+# ============================================================
+# MESSAGE HANDLER
+# ============================================================
 
 @bot.event
 async def on_message(message):
 
-    # Ignore bots
     if message.author.bot:
         return
 
-    # Only monitor configured channel
+    # Only monitor the configured channel
     if message.channel.id != ALLOWED_CHANNEL_ID:
+        await bot.process_commands(message)
         return
 
     content = message.content
 
-    # Detection priority
+    # Priority 1: Download questions
     if is_download_message(content):
 
-        reply = DOWNLOAD_REPLY
-        detection_type = "Mod Download"
-
-    elif is_downgrade_message(content):
-
-        reply = DOWNGRADE_REPLY
-        detection_type = "Downgrade"
-
-    elif is_update_message(content):
-
-        reply = UPDATE_REPLY
-        detection_type = "2.209 Update"
-
-    else:
-        await bot.process_commands(message)
-        return
-
-    try:
-
-        # Send permanent reply
         await message.reply(
-            reply,
+            DOWNLOAD_REPLY,
             mention_author=False
         )
 
-        print("--------------------------------")
-        print(f"Matched user: {message.author}")
-        print(f"Detection: {detection_type}")
-        print(f"Message: {content}")
-        print("Automatic reply sent!")
-        print("--------------------------------")
-
-        # Log detection
-        await log_detection(
-            message,
-            detection_type
+        print(
+            f"[DOWNLOAD] {message.author} | {content}"
         )
 
-    except discord.HTTPException as error:
-        print(f"Discord error: {error}")
+        await log_detection(
+            message,
+            "Download Question"
+        )
+
+    # Priority 2: Downgrade questions
+    elif is_downgrade_message(content):
+
+        await message.reply(
+            DOWNGRADE_REPLY,
+            mention_author=False
+        )
+
+        print(
+            f"[DOWNGRADE] {message.author} | {content}"
+        )
+
+        await log_detection(
+            message,
+            "Downgrade Question"
+        )
+
+    # Priority 3: Update questions
+    elif is_update_message(content):
+
+        await message.reply(
+            UPDATE_REPLY,
+            mention_author=False
+        )
+
+        print(
+            f"[UPDATE] {message.author} | {content}"
+        )
+
+        await log_detection(
+            message,
+            "Update Question"
+        )
 
     await bot.process_commands(message)
 
 
-# ==========================================
-# ERROR HANDLING
-# ==========================================
+# ============================================================
+# ERROR HANDLER
+# ============================================================
 
 @bot.event
 async def on_error(event, *args, **kwargs):
+
     print(f"Error in event: {event}")
 
 
-# ==========================================
+# ============================================================
 # START BOT
-# ==========================================
+# ============================================================
 
 if not TOKEN:
+
     raise RuntimeError(
-        "DISCORD_BOT_TOKEN environment variable is missing!"
+        "DISCORD_BOT_TOKEN is missing! "
+        "Check that your .env file exists and contains the token."
     )
+
 
 bot.run(TOKEN)
