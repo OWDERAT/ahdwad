@@ -15,6 +15,8 @@ TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 
 ALLOWED_CHANNEL_ID = 1553381648425287792
 
+DELETE_DELAY = 4
+
 UPDATE_REPLY = (
     "The new update releases likely this week or next week :3"
 )
@@ -23,7 +25,9 @@ DOWNGRADE_REPLY = (
     "Downgrade guide: https://beatacvr.github.io/downgrade/"
 )
 
-DELETE_DELAY = 4
+DOWNLOAD_REPLY = (
+    "Download mod at <#1556313791153705091>"
+)
 
 
 # ==========================================
@@ -31,38 +35,18 @@ DELETE_DELAY = 4
 # ==========================================
 
 UPDATE_KEYWORDS = [
-    "2.209",
-    "2 209",
-    "2209",
-    "2_209",
-    "2-209",
-    "2,209",
-
-    "razy update",
-    "razys update",
-    "razy's update",
+    "2.209", "2 209", "2209", "2_209", "2-209", "2,209",
+    "razy update", "razys update", "razy's update",
     "razy's new update",
-
-    "new update",
-    "next update",
-    "gd update",
+    "new update", "next update", "gd update",
     "geometry dash update",
-
-    "update release",
-    "update releases",
-    "when update",
-    "when does it release",
-    "when is it releasing",
-    "release date",
-    "coming out",
-    "update coming",
-
-    "when is 2.209",
-    "when 2.209",
-    "2.209 release",
-    "2.209 releasing",
-    "2.209 coming",
-    "2.209 when",
+    "update release", "update releases",
+    "when update", "when does it release",
+    "when is it releasing", "release date",
+    "coming out", "update coming",
+    "when is 2.209", "when 2.209",
+    "2.209 release", "2.209 releasing",
+    "2.209 coming", "2.209 when",
 ]
 
 
@@ -97,7 +81,45 @@ DOWNGRADE_KEYWORDS = [
 
 
 # ==========================================
-# DETECTION FUNCTIONS
+# DOWNLOAD KEYWORDS
+# ==========================================
+
+DOWNLOAD_KEYWORDS = [
+    "where to download",
+    "where can i download",
+    "where do i download",
+    "where can i get",
+    "download the mod",
+    "download mod",
+    "mod download",
+    "mod downloads",
+    "download link",
+    "download links",
+    "where is the download",
+    "where is the mod",
+    "where to get the mod",
+    "how to get the mod",
+    "razy mod",
+    "razy's mod",
+    "razys mod",
+    "razy frame counter",
+    "razy's frame counter",
+    "frame counter download",
+    "frame counter mod",
+    "download frame counter",
+    "where to get frame counter",
+    "where is the frame counter",
+    "how to get frame counter",
+    "where can i get frame counter",
+    "where can i find the mod",
+    "where can i find the frame counter",
+    "mod link",
+    "mods download",
+]
+
+
+# ==========================================
+# TEXT NORMALIZATION
 # ==========================================
 
 def normalize_text(content):
@@ -107,6 +129,10 @@ def normalize_text(content):
         content.lower()
     )
 
+
+# ==========================================
+# UPDATE DETECTION
+# ==========================================
 
 def is_update_message(content):
 
@@ -120,28 +146,17 @@ def is_update_message(content):
     )
 
     update_context = {
-        "update",
-        "release",
-        "releasing",
-        "released",
-        "coming",
-        "when",
-        "2209",
-        "2.209",
+        "update", "release", "releasing",
+        "released", "coming", "when",
+        "2209", "2.209"
     }
 
     game_context = {
-        "razy",
-        "razys",
-        "geometry",
-        "dash",
-        "gd",
+        "razy", "razys", "geometry",
+        "dash", "gd"
     }
 
-    if (
-        words & update_context
-        and words & game_context
-    ):
+    if words & update_context and words & game_context:
         return True
 
     if "2.209" in text and words & update_context:
@@ -150,17 +165,32 @@ def is_update_message(content):
     return False
 
 
+# ==========================================
+# DOWNGRADE DETECTION
+# ==========================================
+
 def is_downgrade_message(content):
 
     text = normalize_text(content)
 
-    if any(
+    return any(
         keyword in text
         for keyword in DOWNGRADE_KEYWORDS
-    ):
-        return True
+    )
 
-    return False
+
+# ==========================================
+# DOWNLOAD DETECTION
+# ==========================================
+
+def is_download_message(content):
+
+    text = normalize_text(content)
+
+    return any(
+        keyword in text
+        for keyword in DOWNLOAD_KEYWORDS
+    )
 
 
 # ==========================================
@@ -175,6 +205,7 @@ class UpdateDetector(commands.Bot):
         print("Update Detector initialized.")
         print("2.209 detection enabled.")
         print("Downgrade detection enabled.")
+        print("Download detection enabled.")
         print("--------------------------------")
 
 
@@ -220,8 +251,13 @@ async def on_message(message):
 
     content = message.content
 
-    # Downgrade detection takes priority
-    if is_downgrade_message(content):
+    # Detection priority
+    if is_download_message(content):
+
+        reply = DOWNLOAD_REPLY
+        detection_type = "Mod Download"
+
+    elif is_downgrade_message(content):
 
         reply = DOWNGRADE_REPLY
         detection_type = "Downgrade"
@@ -238,7 +274,6 @@ async def on_message(message):
 
     try:
 
-        # Send automatic reply
         bot_message = await message.reply(
             reply,
             mention_author=False
@@ -251,7 +286,7 @@ async def on_message(message):
         print("Automatic reply sent!")
         print("--------------------------------")
 
-        # Delete bot reply after 4 seconds
+        # Delete after 4 seconds
         await bot_message.delete(delay=DELETE_DELAY)
 
         print("Reply deleted after 4 seconds.")
